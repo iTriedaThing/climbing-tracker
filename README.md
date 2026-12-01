@@ -101,6 +101,9 @@ hangs/falls, instead of clean sends. Pink and grade counts use that same countin
 mode. A harder-grade target of 0 disables that alternative; setting both to 0
 removes the harder-grade requirement. Monthly progress shows how many logged
 sessions meet the saved rule. Changing a month's rule recalculates its sessions.
+Check **Toggle Totality** in the monthly progress card to show only the number
+of sessions that met the goal. Uncheck it to show that count out of all logged
+sessions again.
 
 ## Compatibility and recovery
 

@@ -158,7 +158,13 @@
         <button id="removeGoal" class="text-button" type="button">Remove this month's goal</button>
         <p id="goalMessage" class="status-message" aria-live="polite"></p>
       </form>
-      <div class="card stack"><h2>Session progress this month</h2><div id="monthProgress" aria-live="polite"></div></div>
+      <div class="card stack">
+        <div class="section-heading month-progress-heading">
+          <h2>Session progress this month</h2>
+          <label class="secondary check-label hidden"><input id="toggleTotality" type="checkbox" /> Toggle Totality</label>
+        </div>
+        <div id="monthProgress" aria-live="polite"></div>
+      </div>
     </section>
 
     <section id="tab-history" class="panel">
