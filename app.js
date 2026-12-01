@@ -466,14 +466,19 @@ function renderMonth() {
   const container = $('#monthProgress');
   container.replaceChildren();
   const goal = state.goals[month];
+  const toggle = $('#toggleTotality');
+  toggle.closest('label').classList.toggle('hidden', !goal);
   if (!goal) { container.textContent = 'Save a goal to see session-by-session progress.'; return; }
   const days = [...new Set(state.entries.filter(entry => entry.sessionDate.startsWith(month)).map(entry => entry.sessionDate))].sort();
-  const met = days.filter(day => M.goalProgress(sessionEntries(day), goal).met).length;
-  addText(container, 'p', `${met} of ${days.length} logged sessions meet this goal.`, 'goal-total');
+  const sessions = days.map(day => ({ day, progress: M.goalProgress(sessionEntries(day), goal) }));
+  const met = sessions.filter(({ progress }) => progress.met).length;
+  const summary = toggle.checked
+    ? `${met} ${met === 1 ? 'session meets' : 'sessions meet'} this goal.`
+    : `${met} of ${sessions.length} logged sessions meet this goal.`;
+  addText(container, 'p', summary, 'goal-total');
   if (!days.length) addText(container, 'p', 'No sessions logged in this month yet.', 'muted');
   const unit = `${goal.excludePink ? 'non-pink ' : ''}${goal.countMode === 'sent' ? 'sends' : 'finishes'}`;
-  for (const day of days) {
-    const progress = M.goalProgress(sessionEntries(day), goal);
+  for (const { day, progress } of sessions) {
     const button = addText(container, 'button', `${formatDay(day)} · ${progress.total}/${goal.total} ${unit} · ${progress.met ? 'Goal met ✓' : 'In progress'}`, 'session-link secondary');
     button.type = 'button';
     button.addEventListener('click', () => { $('#viewSessionDate').value = day; switchToTab('session'); });
@@ -484,6 +489,7 @@ function setupGoals() {
   $('#goalMonth').value = M.localDay().slice(0, 7);
   loadGoalForm();
   $('#goalMonth').addEventListener('change', loadGoalForm);
+  $('#toggleTotality').addEventListener('change', renderMonth);
   $('#goalExcludePink').addEventListener('change', updateGoalPinkControls);
   $('#goalForm').addEventListener('submit', event => {
     event.preventDefault();

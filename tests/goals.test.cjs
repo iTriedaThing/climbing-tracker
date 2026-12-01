@@ -14,6 +14,7 @@ const entries = ['#22c55e', '#3b82f6', '#ec4899', '#ec4899'].map((color, i) => (
   wall: 6, grade: i === 1 ? '5.9' : '5.10-', color, result: 'sent',
   difficulty: 3, confidence: 4, notes: '', isProject: false
 }));
+entries.push({ ...entries[0], id: 'climb-5', date: '2026-12-02T20:00:00Z', sessionDate: '2026-12-02' });
 
 function openApp(saved) {
   const { window } = new JSDOM(html, { url: 'https://example.test/climbing-tracker/', runScripts: 'outside-only' });
@@ -42,6 +43,8 @@ assert.equal($('goalExcludePink').checked, true);
 assert.equal($('goalPink').disabled, true);
 assert.match($('goalSavedStatus').textContent, /Suggested target/);
 assert.equal(storedState().goals['2026-12'], undefined);
+assert.equal($('toggleTotality').labels[0].textContent.trim(), 'Toggle Totality');
+assert.ok($('toggleTotality').labels[0].classList.contains('hidden'));
 
 selectMonth('2026-11');
 assert.equal($('goalExcludePink').checked, false);
@@ -60,7 +63,9 @@ assert.deepEqual(storedState().goals, {
   '2026-12': { ...november, excludePink: true }
 });
 assert.match($('goalSavedStatus').textContent, /Saved goal/);
-assert.match($('monthProgress').textContent, /1 of 1 logged sessions meet this goal/);
+assert.equal($('toggleTotality').checked, false);
+assert.ok(!$('toggleTotality').labels[0].classList.contains('hidden'));
+assert.match($('monthProgress').textContent, /1 of 2 logged sessions meet this goal/);
 assert.match($('monthProgress').textContent, /2\/2 non-pink sends/);
 assert.match($('sessionGoal').textContent, /2 \/ 2 non-pink clean sends/);
 assert.match($('sessionGoal').textContent, /Pink clean sends excluded · 2/);
@@ -68,12 +73,24 @@ assert.match($('sessionGoal').textContent, /1\/1 at 5\.10 or harder/);
 assert.equal($('sessionSends').textContent, '4');
 assert.deepEqual(storedState().entries, entries);
 
+$('toggleTotality').labels[0].click();
+assert.equal($('toggleTotality').checked, true);
+assert.equal($('monthProgress').querySelector('.goal-total').textContent, '1 session meets this goal.');
+assert.equal($('monthProgress').querySelectorAll('.session-link').length, 2);
+selectMonth('2026-11');
+assert.equal($('monthProgress').querySelector('.goal-total').textContent, '0 sessions meet this goal.');
+assert.match($('monthProgress').textContent, /No sessions logged/);
+selectMonth('2026-12');
+$('toggleTotality').click();
+assert.match($('monthProgress').textContent, /1 of 2 logged sessions meet this goal/);
+
 const reloaded = openApp(storedState());
 assert.equal(reloaded.document.getElementById('goalExcludePink').checked, true);
 assert.match(reloaded.document.getElementById('sessionGoal').textContent, /Session goal met/);
 reloaded.close();
 $('removeGoal').click();
 assert.equal(storedState().goals['2026-12'], undefined);
+assert.ok($('toggleTotality').labels[0].classList.contains('hidden'));
 assert.match($('sessionGoal').textContent, /No goal set/);
 window.close();
 console.log('Goals UI tests passed.');
