@@ -18,7 +18,7 @@
       <div>
         <p class="eyebrow">WALLS 6–19</p>
         <h1>Climb Log</h1>
-        <span class="muted version-label">v2.0.1 · Sessions & goals</span>
+        <span class="muted version-label">v2.0.2 · Sessions & goals</span>
       </div>
       <button id="installBtn" class="secondary hidden" type="button">Install</button>
     </header>
@@ -145,13 +145,15 @@
         <div class="field-group"><label for="goalMonth">Month</label><input id="goalMonth" type="month" required /></div>
         <p id="goalSavedStatus" class="muted field-help"></p>
         <div class="field-group"><label for="goalCountMode">What counts?</label><select id="goalCountMode"><option value="sent">Clean sends only</option><option value="completed">All finishes, including hangs/falls</option></select></div>
+        <div class="field-group"><label for="goalTotal">Total per session</label><input id="goalTotal" type="number" min="1" max="999999" required /></div>
+        <label class="check-label"><input id="goalExcludePink" type="checkbox" aria-describedby="goalPinkHelp" /> Exclude pink routes from this goal</label>
+        <p id="goalPinkHelp" class="muted field-help"></p>
+        <div id="goalPinkLimit" class="field-group"><label for="goalPink">Maximum pinks</label><input id="goalPink" type="number" min="0" max="999999" required /></div>
         <div class="goal-fields">
-          <div class="field-group"><label for="goalTotal">Total per session</label><input id="goalTotal" type="number" min="1" max="999999" required /></div>
-          <div class="field-group"><label for="goalPink">Maximum pinks</label><input id="goalPink" type="number" min="0" max="999999" required /></div>
           <div class="field-group"><label for="goal10">5.10 or harder</label><input id="goal10" type="number" min="0" max="999999" required /></div>
           <div class="field-group"><label for="goal11">OR 5.11 or harder</label><input id="goal11" type="number" min="0" max="999999" required /></div>
         </div>
-        <p class="muted field-help">Meet the total, stay within the pink limit, and meet either harder-grade target. Includes −/+ grades. Repeated climbs count each time. Set a harder-grade target to 0 to turn that option off.</p>
+        <p class="muted field-help">Meet the total and either harder-grade target. Includes −/+ grades. Repeated climbs count each time. Set a harder-grade target to 0 to turn that option off.</p>
         <button class="primary" type="submit">Save goal for this month</button>
         <button id="removeGoal" class="text-button" type="button">Remove this month's goal</button>
         <p id="goalMessage" class="status-message" aria-live="polite"></p>

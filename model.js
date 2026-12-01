@@ -18,10 +18,11 @@
   const WALLS = Array.from({ length: 14 }, (_, i) => i + 6);
   const GRADES = Array.from({ length: 9 }, (_, i) =>
     ['-', '', '+'].map(suffix => `5.${i + 5}${suffix}`)).flat();
+  const PINK = '#ec4899';
   const COLORS = [
     ['Red', '#ef4444'], ['Orange', '#f97316'], ['Yellow', '#facc15'],
     ['Green', '#22c55e'], ['Blue', '#3b82f6'], ['Purple', '#a855f7'],
-    ['Pink', '#ec4899'], ['White', '#f8fafc'], ['Black', '#111827'],
+    ['Pink', PINK], ['White', '#f8fafc'], ['Black', '#111827'],
     ['Gray', '#94a3b8'], ['Teal', '#14b8a6'], ['Brown', '#92400e']
   ].map(([name, value]) => ({ name, value }));
 
@@ -134,13 +135,16 @@
     });
   }
 
-  function defaultGoal() {
-    return { total: 21, maxPink: 3, grade10: 5, grade11: 3, countMode: 'sent' };
+  function defaultGoal(month, savedGoals = {}) {
+    const baseline = { total: 21, maxPink: 3, grade10: 5, grade11: 3, countMode: 'sent' };
+    if (month === '2026-12') return { ...(savedGoals['2026-11'] ?? baseline), excludePink: true };
+    return baseline;
   }
 
   function validateGoal(goal) {
     return goal && positiveInt(goal.total) &&
       ['maxPink', 'grade10', 'grade11'].every(key => Number.isSafeInteger(goal[key]) && goal[key] >= 0 && goal[key] < 1000000) &&
+      (goal.excludePink === undefined || typeof goal.excludePink === 'boolean') &&
       ['sent', 'completed'].includes(goal.countMode);
   }
 
@@ -153,15 +157,17 @@
   function gradeRank(grade) { return gradeBase(grade) * 3 + (grade.endsWith('-') ? 0 : grade.endsWith('+') ? 2 : 1); }
 
   function goalProgress(entries, goal) {
-    const qualified = entries.filter(entry => entry.result === 'sent' || (goal.countMode === 'completed' && entry.result === 'finished'));
-    const total = qualified.length;
-    const pink = qualified.filter(entry => entry.color === '#ec4899').length;
-    const grade10 = qualified.filter(entry => gradeBase(entry.grade) >= 10).length;
-    const grade11 = qualified.filter(entry => gradeBase(entry.grade) >= 11).length;
+    const finishes = entries.filter(entry => entry.result === 'sent' || (goal.countMode === 'completed' && entry.result === 'finished'));
+    const pink = finishes.filter(entry => entry.color === PINK).length;
+    const counted = goal.excludePink ? finishes.filter(entry => entry.color !== PINK) : finishes;
+    const total = counted.length;
+    const grade10 = counted.filter(entry => gradeBase(entry.grade) >= 10).length;
+    const grade11 = counted.filter(entry => gradeBase(entry.grade) >= 11).length;
     // A zero target disables that alternative, rather than satisfying OR for free.
     const harderMet = (goal.grade10 === 0 && goal.grade11 === 0) ||
       (goal.grade10 > 0 && grade10 >= goal.grade10) || (goal.grade11 > 0 && grade11 >= goal.grade11);
-    return { total, pink, grade10, grade11, met: total >= goal.total && pink <= goal.maxPink && harderMet };
+    const pinkMet = goal.excludePink || pink <= goal.maxPink;
+    return { total, pink, grade10, grade11, met: total >= goal.total && pinkMet && harderMet };
   }
 
   function normalizeState(source) {

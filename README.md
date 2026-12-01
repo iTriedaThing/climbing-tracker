@@ -25,10 +25,10 @@ Pages URL and Home Screen app. No new account, server, or database is required.
 3. Wait for GitHub Pages to finish deploying. Open the app online once, then
    close all open Climb Log windows (including Safari tabs and the Home Screen
    app) and reopen it. Repeat once if it still shows the previous version.
-4. Look for **v2.0 · Sessions & goals** under the title. Do not clear Safari
+4. Look for **v2.0.2 · Sessions & goals** under the title. Do not clear Safari
    website data or delete the app to force an update.
-5. Open **Goals**, select **November 2026**, and save the prefilled target if it
-   matches what you want. Goals are suggestions until saved.
+5. Open **Goals** and save the suggested target for the current month, or choose
+   another month. A suggestion becomes active when you save it.
 
 Your existing climbs migrate automatically on the same browser origin. If you
 move the app to a different address/device, import your JSON backup there.
@@ -79,7 +79,8 @@ climbing past midnight. Choose another session day when backfilling older climbs
 
 ### Monthly goals
 
-Save a separate per-session rule for each month. The November form starts with:
+Save a separate per-session rule for each month. Goals opens to the current
+month. The standard prefilled targets are:
 
 - 21 clean sends per session;
 - no more than 3 pink sends;
@@ -88,6 +89,12 @@ Save a separate per-session rule for each month. The November form starts with:
 Grade ranges include minus and plus variations. Repeated sends count every time.
 A 5.11 also counts as 5.10-or-harder. All three conditions (total, pink limit,
 and either harder-grade requirement) must be met in the same session.
+
+The December 2026 suggestion uses your saved November targets and counting mode
+when available and starts with **Exclude pink routes from this goal** selected.
+With this setting, pink routes stay in your session log and are skipped in the
+goal total and both harder-grade counts. The pink limit only applies when the
+setting is off. It is available for any month.
 
 You can change all targets, or count **all finishes**, including those with
 hangs/falls, instead of clean sends. Pink and grade counts use that same counting
@@ -158,3 +165,5 @@ still serves the static files without a build step.
 The UI regression uses the actual HTML and handlers to test early insertion,
 the following ordinary save (including a deliberately stale counter), editing,
 canceling, different sessions, and failed storage writes followed by retry.
+The goals regression also checks the December suggestion, saved settings, and
+monthly and session progress.

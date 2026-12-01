@@ -1,4 +1,4 @@
-/* Climb Log v2.0.1 — UI, persistence, and offline update handling.
+/* Climb Log v2.0.2 — UI, persistence, and offline update handling.
  * model.js owns migration, ordering, validation, and goal calculations.
  */
 'use strict';
@@ -340,13 +340,17 @@ function renderGoalProgress(container, entries, goal) {
   container.replaceChildren();
   const progress = M.goalProgress(entries, goal);
   addText(container, 'h2', progress.met ? 'Session goal met ✓' : 'Session goal progress');
-  addText(container, 'p', `${progress.total} / ${goal.total} ${goal.countMode === 'sent' ? 'clean sends' : 'finishes'}`, 'goal-total');
+  const unit = goal.countMode === 'sent' ? 'clean sends' : 'finishes';
+  const counted = `${goal.excludePink ? 'non-pink ' : ''}${unit}`;
+  addText(container, 'p', `${progress.total} / ${goal.total} ${counted}`, 'goal-total');
   const bar = document.createElement('progress');
   bar.max = goal.total;
   bar.value = Math.min(progress.total, goal.total);
   bar.setAttribute('aria-label', 'Session total progress');
   container.appendChild(bar);
-  addText(container, 'p', `${progress.pink} pinks · maximum ${goal.maxPink}${progress.pink > goal.maxPink ? ' — over limit' : ''}`, 'body-copy');
+  const pinkSummary = goal.excludePink ? `Pink ${unit} excluded · ${progress.pink}` :
+    `${progress.pink} pinks · maximum ${goal.maxPink}${progress.pink > goal.maxPink ? ' — over limit' : ''}`;
+  addText(container, 'p', pinkSummary, 'body-copy');
   const alternatives = [];
   if (goal.grade10 > 0) alternatives.push(`${progress.grade10}/${goal.grade10} at 5.10 or harder`);
   if (goal.grade11 > 0) alternatives.push(`${progress.grade11}/${goal.grade11} at 5.11 or harder`);
@@ -432,14 +436,25 @@ function setupFilters() {
 
 // ── Monthly rules, applied independently to each session ──────────────────────
 
+function updateGoalPinkControls() {
+  const excluded = $('#goalExcludePink').checked;
+  $('#goalPinkLimit').classList.toggle('hidden', excluded);
+  $('#goalPink').disabled = excluded;
+  $('#goalPinkHelp').textContent = excluded ? 'Pink routes are left out of the total and both grade targets.' :
+    'Pink routes count toward the targets. Going over the pink limit means the session misses the goal.';
+}
+
 function loadGoalForm() {
-  const saved = state.goals[$('#goalMonth').value];
-  const goal = saved ?? M.defaultGoal();
+  const month = $('#goalMonth').value;
+  const saved = state.goals[month];
+  const goal = saved ?? M.defaultGoal(month, state.goals);
   $('#goalTotal').value = goal.total;
   $('#goalPink').value = goal.maxPink;
+  $('#goalExcludePink').checked = goal.excludePink === true;
   $('#goal10').value = goal.grade10;
   $('#goal11').value = goal.grade11;
   $('#goalCountMode').value = goal.countMode;
+  updateGoalPinkControls();
   $('#goalSavedStatus').textContent = saved ? 'Saved goal for this month. Changes apply when you save.' : 'Suggested target — save to activate for this month.';
   $('#removeGoal').disabled = !saved;
   $('#goalMessage').textContent = '';
@@ -456,24 +471,31 @@ function renderMonth() {
   const met = days.filter(day => M.goalProgress(sessionEntries(day), goal).met).length;
   addText(container, 'p', `${met} of ${days.length} logged sessions meet this goal.`, 'goal-total');
   if (!days.length) addText(container, 'p', 'No sessions logged in this month yet.', 'muted');
+  const unit = `${goal.excludePink ? 'non-pink ' : ''}${goal.countMode === 'sent' ? 'sends' : 'finishes'}`;
   for (const day of days) {
     const progress = M.goalProgress(sessionEntries(day), goal);
-    const button = addText(container, 'button', `${formatDay(day)} · ${progress.total}/${goal.total} ${goal.countMode === 'sent' ? 'sends' : 'finishes'} · ${progress.met ? 'Goal met ✓' : 'In progress'}`, 'session-link secondary');
+    const button = addText(container, 'button', `${formatDay(day)} · ${progress.total}/${goal.total} ${unit} · ${progress.met ? 'Goal met ✓' : 'In progress'}`, 'session-link secondary');
     button.type = 'button';
     button.addEventListener('click', () => { $('#viewSessionDate').value = day; switchToTab('session'); });
   }
 }
 
 function setupGoals() {
-  // Start with the requested November goal. Nothing is activated until saved.
-  $('#goalMonth').value = '2026-11';
+  $('#goalMonth').value = M.localDay().slice(0, 7);
   loadGoalForm();
   $('#goalMonth').addEventListener('change', loadGoalForm);
+  $('#goalExcludePink').addEventListener('change', updateGoalPinkControls);
   $('#goalForm').addEventListener('submit', event => {
     event.preventDefault();
     try {
       const month = $('#goalMonth').value;
-      const goal = { total: Number($('#goalTotal').value), maxPink: Number($('#goalPink').value), grade10: Number($('#goal10').value), grade11: Number($('#goal11').value), countMode: $('#goalCountMode').value };
+      const excludePink = $('#goalExcludePink').checked;
+      const maxPink = excludePink ? (state.goals[month] ?? M.defaultGoal(month, state.goals)).maxPink : Number($('#goalPink').value);
+      const goal = {
+        total: Number($('#goalTotal').value), maxPink,
+        grade10: Number($('#goal10').value), grade11: Number($('#goal11').value),
+        countMode: $('#goalCountMode').value, excludePink
+      };
       commitState({ ...state, goals: { ...state.goals, [month]: goal } });
       loadGoalForm();
       $('#goalMessage').textContent = `Goal saved for ${month}.`;

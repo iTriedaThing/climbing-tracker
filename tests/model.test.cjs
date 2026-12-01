@@ -47,7 +47,31 @@ climbs[0].color = '#22c55e';
 climbs.forEach((e, i) => { e.grade = i < 3 ? '5.11-' : '5.8'; });
 assert.equal(M.goalProgress(climbs, goal).met, true);
 assert.equal(M.goalProgress([], { ...goal, grade10: 0 }).met, false);
-const saved = { version: 2, entries, goals: { '2026-11': goal } };
+const december = M.defaultGoal('2026-12');
+assert.deepEqual(december, { ...goal, excludePink: true });
+assert.deepEqual(M.defaultGoal('2026-11'), goal);
+assert.deepEqual(M.defaultGoal('2027-01'), goal);
+const customNovember = { ...goal, total: 18, maxPink: 1, grade10: 4, grade11: 2, countMode: 'completed' };
+assert.deepEqual(M.defaultGoal('2026-12', { '2026-11': customNovember }), { ...customNovember, excludePink: true });
+
+const nonPink = Array.from({ length: 21 }, (_, i) => ({ ...fixture(`non-pink-${i}`), grade: i < 5 ? '5.10-' : '5.8' }));
+const pink = Array.from({ length: 4 }, (_, i) => ({ ...fixture(`pink-${i}`), grade: '5.11+', color: '#ec4899' }));
+assert.deepEqual(M.goalProgress([...nonPink, ...pink], december), { total: 21, pink: 4, grade10: 5, grade11: 0, met: true });
+assert.equal(M.goalProgress([...nonPink, ...pink], goal).met, false);
+assert.equal(M.goalProgress([...nonPink.slice(0, 20), ...pink], december).met, false);
+assert.equal(M.goalProgress([...nonPink.slice(1), { ...nonPink[0], grade: '5.8' }, ...pink], december).met, false);
+
+const finished = [
+  { ...nonPink[0], grade: '5.11-', result: 'finished' },
+  { ...pink[0], result: 'finished' },
+  { ...pink[1], result: 'dnf' }
+];
+const finishGoal = { ...december, total: 1, grade10: 0, grade11: 1 };
+assert.deepEqual(M.goalProgress(finished, finishGoal), { total: 0, pink: 0, grade10: 0, grade11: 0, met: false });
+assert.deepEqual(M.goalProgress(finished, { ...finishGoal, countMode: 'completed' }), { total: 1, pink: 1, grade10: 1, grade11: 1, met: true });
+assert.equal(M.validateGoal({ ...december, excludePink: 'true' }), false);
+
+const saved = { version: 2, entries, goals: { '2026-11': goal, '2026-12': december } };
 assert.deepEqual(M.parseBackup({ app: 'Climb Log', ...saved }), saved);
 assert.deepEqual(M.parseBackup({ app: 'Climb Log', version: 1, entries: raw }, saved.goals).goals, saved.goals);
 if (process.argv[2]) {
