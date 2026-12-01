@@ -1,9 +1,9 @@
 {
   "name": "climb-log",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "scripts": {
-    "test": "node tests/model.test.cjs && node tests/insertion.test.cjs"
+    "test": "node tests/model.test.cjs && node tests/insertion.test.cjs && node tests/goals.test.cjs"
   },
   "devDependencies": {
     "jsdom": "26.1.0"
